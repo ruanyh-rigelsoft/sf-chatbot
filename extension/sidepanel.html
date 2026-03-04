@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SF Admin Bot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* ── Design tokens ───────────────────────────────────────── */
+    :root {
+      --bg:           #F9FAFB;
+      --surface:      #FFFFFF;
+      --surface2:     #F3F4F6;
+      --border:       #E5E7EB;
+      --border-hi:    #D1D5DB;
+      --accent:       #3B82F6;
+      --accent-hover: #2563EB;
+      --accent-light: #EFF6FF;
+      --danger:       #EF4444;
+      --danger-light: #FEF2F2;
+      --text:         #111827;
+      --text-muted:   #6B7280;
+      --text-dim:     #9CA3AF;
+      --font:         'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --radius:       8px;
+      --shadow-sm:    0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md:    0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      --shadow-lg:    0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Layout shell ────────────────────────────────────────── */
+    .shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* ── Header ──────────────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .logo {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .logo svg { width: 16px; height: 16px; }
+
+    .header-info { flex: 1; min-width: 0; }
+
+    .header-info h1 {
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-info p {
+      font-family: var(--font);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* connection status badge */
+    .conn-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .conn-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #10B981;
+    }
+
+    /* settings toggle */
+    .gear-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-muted); padding: 6px;
+      border-radius: var(--radius); display: flex;
+      transition: color 0.15s, background 0.15s;
+      flex-shrink: 0;
+    }
+    .gear-btn:hover { color: var(--accent); background: var(--accent-light); }
+    .gear-btn svg { width: 16px; height: 16px; }
+
+    /* ── Settings drawer ─────────────────────────────────────── */
+    .settings-drawer {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height 0.25s ease, padding 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .settings-drawer.open { max-height: 100px; }
+
+    .settings-inner {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .settings-inner label {
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .settings-inner input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      outline: none;
+      min-width: 0;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .settings-inner input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+
+    /* ── Messages ────────────────────────────────────────────── */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .messages::-webkit-scrollbar { width: 6px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+
+    /* ── Welcome screen ──────────────────────────────────────── */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      flex: 1;
+      padding: 32px 24px;
+      gap: 16px;
+      color: var(--text-muted);
+    }
+
+    .welcome-icon {
+      width: 56px; height: 56px;
+      border-radius: var(--radius);
+      background: var(--accent-light);
+      border: 1px solid var(--accent);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .welcome-icon svg { width: 28px; height: 28px; }
+
+    .welcome h2 {
+      font-family: var(--font);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .welcome p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .chips {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .chip {
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font);
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: left;
+      background: var(--surface);
+      transition: all 0.15s;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-light);
+      box-shadow: var(--shadow-md);
+    }
+
+    .chip-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    /* ── Message rows ────────────────────────────────────────── */
+    .msg-row {
+      display: flex;
+      gap: 12px;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 28px; height: 28px;
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font);
+      font-size: 10px;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .avatar.bot  { background: var(--accent-light); color: var(--accent); border: 1px solid var(--accent); }
+    .avatar.user { background: #E5E7EB; color: var(--text-muted); border: 1px solid var(--border-hi); }
+
+    .bubble-wrap { display: flex; flex-direction: column; gap: 4px; max-width: 85%; }
+    .msg-row.user .bubble-wrap { align-items: flex-end; }
+
+    .bubble-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .bubble-meta .sender {
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .bubble-meta .ts {
+      font-family: var(--font);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      line-height: 1.6;
+      font-size: 14px;
+      word-break: break-word;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .msg-row.bot  .bubble { background: var(--surface); border: 1px solid var(--border); }
+    .msg-row.user .bubble { background: var(--accent-light); border: 1px solid var(--accent); color: var(--text); }
+
+    .bubble.success { border-color: #10B981; background: #ECFDF5; }
+    .bubble.error   { border-color: var(--danger); background: var(--danger-light); color: var(--danger); }
+
+    /* diff block */
+    .alias-diff {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font);
+      font-size: 13px;
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .alias-diff .field { color: var(--text-muted); font-size: 11px; font-weight: 500; }
+    .alias-diff .old   { text-decoration: line-through; opacity: 0.5; color: var(--text-muted); }
+    .alias-diff .arr   { color: var(--accent); font-weight: 600; }
+    .alias-diff .new   { font-weight: 600; color: var(--accent); }
+
+    /* ── Typing indicator ────────────────────────────────────── */
+    .typing {
+      display: flex;
+      gap: 4px;
+      padding: 4px 0;
+      align-items: center;
+    }
+
+    .t-dot {
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: tdot 1.1s ease-in-out infinite;
+    }
+
+    .t-dot:nth-child(2) { animation-delay: 0.18s; }
+    .t-dot:nth-child(3) { animation-delay: 0.36s; }
+
+    @keyframes tdot {
+      0%,60%,100% { transform: translateY(0); opacity: 0.35; }
+      30%          { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* ── Input area ──────────────────────────────────────────── */
+    .input-area {
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+      box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      resize: none;
+      min-height: 44px;
+      max-height: 120px;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    textarea::placeholder { color: var(--text-dim); }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+
+    .send-btn {
+      width: 44px; height: 44px;
+      background: var(--accent);
+      border: none; border-radius: var(--radius);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .send-btn:hover  { background: var(--accent-hover); box-shadow: var(--shadow-md); }
+    .send-btn:active { transform: scale(0.96); }
+    .send-btn:disabled { background: var(--border-hi); cursor: not-allowed; box-shadow: none; }
+    .send-btn svg { width: 18px; height: 18px; }
+
+    .input-hint {
+      margin-top: 8px;
+      font-family: var(--font);
+      font-size: 11px;
+      color: var(--text-dim);
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ── Header ── -->
+  <div class="header">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0c0c0c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5"/>
+        <path d="M2 12l10 5 10-5"/>
+      </svg>
+    </div>
+
+    <div class="header-info">
+      <h1>SF Admin Bot</h1>
+      <p>Personal Information Assistant</p>
+    </div>
+
+    <div class="conn-badge">
+      <span class="conn-dot"></span>
+      <span>Live</span>
+    </div>
+
+    <button class="gear-btn" id="gearBtn" title="Settings" onclick="toggleSettings()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ── Settings drawer ── -->
+  <div class="settings-drawer" id="settingsDrawer">
+    <div class="settings-inner">
+      <label>Backend URL</label>
+      <input type="text" id="backendUrl" value="http://localhost:8080" />
+    </div>
+  </div>
+
+  <!-- ── Messages ── -->
+  <div class="messages" id="messages">
+    <!-- Welcome screen -->
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <h2>Ready</h2>
+      <p>Tell me what to change in your<br/>Salesforce Personal Information.</p>
+
+      <div class="chips">
+        <div class="chip-label">Quick commands</div>
+        <div class="chip" onclick="fillAndSend('把我的 alias 改为 jsmith')">
+          把我的 alias 改为 jsmith
+        </div>
+        <div class="chip" onclick="fillAndSend('Change my alias to mktest')">
+          Change my alias to mktest
+        </div>
+        <div class="chip" onclick="fillAndSend('set alias as SF2024')">
+          set alias as SF2024
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Input ── -->
+  <div class="input-area">
+    <div class="input-row">
+      <textarea
+        id="msgInput"
+        placeholder="e.g. 把我的 alias 改为 newname"
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0c0c0c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+    <p class="input-hint">↵ send &nbsp;·&nbsp; Shift+↵ newline</p>
+  </div>
+
+</div><!-- .shell -->
+
+<script>
+  // ── Persisted backend URL via chrome.storage ──────────────────────
+  const urlInput = document.getElementById('backendUrl');
+
+  if (typeof chrome !== 'undefined' && chrome.storage) {
+    chrome.storage.local.get('backendUrl', (data) => {
+      if (data.backendUrl) urlInput.value = data.backendUrl;
+    });
+    urlInput.addEventListener('change', () => {
+      chrome.storage.local.set({ backendUrl: urlInput.value });
+    });
+  }
+
+  // ── Settings drawer ───────────────────────────────────────────────
+  function toggleSettings() {
+    document.getElementById('settingsDrawer').classList.toggle('open');
+  }
+
+  // ── Utilities ─────────────────────────────────────────────────────
+  function ts() {
+    return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function scrollBottom() {
+    const el = document.getElementById('messages');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function hideWelcome() {
+    const w = document.getElementById('welcome');
+    if (w) w.remove();
+  }
+
+  // ── Render helpers ────────────────────────────────────────────────
+  function appendMsg(role, text, type = '', data = null) {
+    hideWelcome();
+    const msgs = document.getElementById('messages');
+
+    const row = document.createElement('div');
+    row.className = `msg-row ${role}`;
+
+    const av = document.createElement('div');
+    av.className = `avatar ${role}`;
+    av.textContent = role === 'user' ? 'YOU' : 'BOT';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap';
+
+    const meta = document.createElement('div');
+    meta.className = 'bubble-meta';
+    meta.innerHTML = `<span class="sender">${role === 'user' ? 'You' : 'Assistant'}</span><span class="ts">${ts()}</span>`;
+
+    const bubble = document.createElement('div');
+    bubble.className = `bubble${type ? ' ' + type : ''}`;
+    bubble.textContent = text;
+
+    if (type === 'success' && data) {
+      const diff = document.createElement('div');
+      diff.className = 'alias-diff';
+      diff.innerHTML = `
+        <span class="field">ALIAS</span>
+        <span class="old">${data.old_alias}</span>
+        <span class="arr">→</span>
+        <span class="new">${data.new_alias}</span>
+      `;
+      bubble.appendChild(diff);
+    }
+
+    wrap.appendChild(meta);
+    wrap.appendChild(bubble);
+    row.appendChild(av);
+    row.appendChild(wrap);
+    msgs.appendChild(row);
+    scrollBottom();
+  }
+
+  function appendTyping() {
+    hideWelcome();
+    const msgs = document.getElementById('messages');
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+    row.id = 'typing-row';
+
+    const av = document.createElement('div');
+    av.className = 'avatar bot';
+    av.textContent = 'BOT';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap';
+
+    const meta = document.createElement('div');
+    meta.className = 'bubble-meta';
+    meta.innerHTML = `<span class="sender">Assistant</span><span class="ts">${ts()}</span>`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerHTML = `<div class="typing"><div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div></div>`;
+
+    wrap.appendChild(meta);
+    wrap.appendChild(bubble);
+    row.appendChild(av);
+    row.appendChild(wrap);
+    msgs.appendChild(row);
+    scrollBottom();
+  }
+
+  function removeTyping() {
+    const el = document.getElementById('typing-row');
+    if (el) el.remove();
+  }
+
+  // ── Quick chip actions ────────────────────────────────────────────
+  function fillAndSend(text) {
+    document.getElementById('msgInput').value = text;
+    sendMessage();
+  }
+
+  // ── Send ──────────────────────────────────────────────────────────
+  async function sendMessage() {
+    const input = document.getElementById('msgInput');
+    const btn   = document.getElementById('sendBtn');
+    const text  = input.value.trim();
+    if (!text) return;
+
+    const backendUrl = urlInput.value.replace(/\/$/, '');
+
+    appendMsg('user', text);
+    input.value = '';
+    input.style.height = 'auto';
+    btn.disabled = true;
+    appendTyping();
+
+    try {
+      const resp = await fetch(`${backendUrl}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      });
+
+      removeTyping();
+      const json = await resp.json();
+
+      if (json.success) {
+        appendMsg('bot', json.message, 'success', json.data);
+      } else {
+        appendMsg('bot', json.message, 'error');
+      }
+    } catch (err) {
+      removeTyping();
+      appendMsg(
+        'bot',
+        `无法连接到后端 (${backendUrl})\n请确认 Go 服务已启动。\n\n${err.message}`,
+        'error'
+      );
+    }
+
+    btn.disabled = false;
+    input.focus();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "SF Admin Bot",
+  "version": "0.1.0",
+  "description": "Salesforce metadata assistant — modify Personal Information via natural language.",
+
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "activeTab"
+  ],
+
+  "host_permissions": [
+    "http://localhost:8080/*"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "action": {
+    "default_title": "SF Admin Bot"
+  },
+
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

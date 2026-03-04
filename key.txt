@@ -1,0 +1,7 @@
+Consumer Key
+3MVG9HtWXcDGV.nHZgtZzd9AZdblLg_538Y9pJ9Xv0A9NP6q9aFnSsXzgWYsN_ay8ix_5vlJ_zhVa8Lhxwomg
+
+Consumer Secret 
+CB8CA3F41D71AF3050BAD7948ED2DD9531D23B964581DDE04B72B332293FD654
+
+Username: ruan.yh.76bdd360ab6c@agentforce.com<br/>Security token (case-sensitive): Q8vtFK9QoYT6wdBuat4slneZ<br/>
